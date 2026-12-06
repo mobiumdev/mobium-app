@@ -1,6 +1,7 @@
 package dev.mobium.graybox
 
 import android.app.Activity
+import android.os.Build
 import android.graphics.Color
 import android.text.Editable
 import android.text.TextWatcher
@@ -40,6 +41,9 @@ import java.util.concurrent.TimeUnit
 //   MOBIUM-GRAYBOX away / back        the app left the foreground / returned
 //   MOBIUM-GRAYBOX hook id=7 ok <json>      a hook Mobium called answered
 //   MOBIUM-GRAYBOX hook id=7 error <text>   or failed, saying why
+//   MOBIUM-GRAYBOX biometric asking kind=fingerprint  a sign-in waits for the test
+//   MOBIUM-GRAYBOX biometric not_recognized    the test said nomatch
+//   MOBIUM-GRAYBOX biometric answered success  the sign-in ended, and how
 //
 // Hooks are the way in. The app registers them by name from JavaScript;
 // Mobium calls one by setting the mailbox's text to {"i":id,"h":name,"a":[]},
@@ -67,6 +71,12 @@ class GrayBoxModule : Module() {
     // error's text. JavaScript calls it once per call it was handed.
     Function("answer") { id: String, ok: Boolean, payload: String ->
       GrayBox.answer(id, ok, payload)
+    }
+    // biometricSeam says whether GrayBox.authenticate is answered by the
+    // test: a build with the flag, in a gray-box launch, on a phone.
+    Function("biometricSeam") { GrayBox.biometricSeam() }
+    Function("biometricLine") { what: String ->
+      if (GrayBox.biometricSeam()) GrayBox.write("biometric $what")
     }
   }
 
@@ -145,6 +155,13 @@ object GrayBox {
     count = maxOf(0, count + by)
     write("busy=$count tag=${tag.trim().replace(Regex("\\s+"), "_")}")
   }
+
+  // The build gate of GrayBox.authenticate, and never on an emulator, where
+  // Mobium presents a finger to the OS itself.
+  private val onEmulator = Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish" ||
+    Build.FINGERPRINT.startsWith("generic")
+
+  fun biometricSeam(): Boolean = BuildConfig.MOBIUM_GRAYBOX_BIOMETRICS && enabled && !onEmulator
 
   fun lifecycle(what: String) {
     if (enabled) write(what)

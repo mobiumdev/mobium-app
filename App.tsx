@@ -1897,6 +1897,12 @@ function BatteryScreen() {
 // Biometrics only: no passcode to fall back to, so a face that does not
 // match comes back as a failure rather than as a passcode screen, and the
 // answer is the biometric's alone.
+//
+// The sign-in goes through GrayBox.authenticate, which is the platform's
+// prompt unchanged — except in a gray-box launch, on a real phone, of a build
+// made with MOBIUM_GRAYBOX_BIOMETRICS=1, where the test answers it and no
+// prompt is drawn. `bioAnsweredBy` says which, so a check never mistakes one
+// for the other.
 const BIO_TYPES: Record<number, string> = {
   [LocalAuthentication.AuthenticationType.FINGERPRINT]: 'fingerprint',
   [LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION]: 'face',
@@ -1949,7 +1955,7 @@ function BiometricsScreen() {
     setPending(true);
     setOutcome(`#${n}: waiting for the prompt`);
     try {
-      const r = await LocalAuthentication.authenticateAsync({
+      const r = await GrayBox.authenticate({
         promptMessage: 'Sign in to MobiumApp',
         cancelLabel: 'Cancel',
         disableDeviceFallback: true,
@@ -1970,14 +1976,17 @@ function BiometricsScreen() {
       <Text style={s.h1}>Biometrics</Text>
       <Text style={s.lead}>
         Sign in with a face or a finger, and the line below says what the platform answered. mobium biometric
-        enrolls one from outside and presents a match or a non-match; only an emulator or a simulator can be
-        told either, and a real phone needs a real finger.
+        enrolls one from outside and presents a match or a non-match on an emulator or a simulator. A real phone
+        needs a real finger, unless this is a test build in a gray-box launch: then the test answers.
       </Text>
       <Text testID="bioHardware" style={s.mono}>
         hardware: {yesNo(hardware)}{types.length ? ` (${types.join(', ')})` : ''}
       </Text>
       <Text testID="bioEnrolled" style={s.mono}>enrolled: {yesNo(enrolled)}</Text>
       <Text testID="bioLevel" style={s.note}>security level: {level}</Text>
+      <Text testID="bioAnsweredBy" style={s.note}>
+        answered by: {GrayBox.biometricsAnswered() ? 'the test, through the gray box' : 'the platform'}
+      </Text>
       <Btn id="bioSignIn" label="Sign in with biometrics" onPress={signIn} disabled={pending} />
       <Text testID="bioPending" style={s.note}>{pending ? 'prompt: up, waiting' : 'prompt: none'}</Text>
       <Text testID="bioOutcome" style={s.mono}>outcome: {outcome}</Text>

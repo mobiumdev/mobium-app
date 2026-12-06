@@ -15,9 +15,13 @@ Pod::Spec.new do |s|
   s.dependency 'ExpoModulesCore'
 
   # Swift/Objective-C compatibility
-  s.pod_target_xcconfig = {
-    'DEFINES_MODULE' => 'YES',
-  }
+  xcconfig = { 'DEFINES_MODULE' => 'YES' }
+  # The build gate of GrayBox.authenticate: compiled in only when the pods are
+  # installed with MOBIUM_GRAYBOX_BIOMETRICS=1, for a build made for testing.
+  if ENV['MOBIUM_GRAYBOX_BIOMETRICS'] == '1'
+    xcconfig['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = '$(inherited) MOBIUM_GRAYBOX_BIOMETRICS'
+  end
+  s.pod_target_xcconfig = xcconfig
 
   s.source_files = "**/*.{h,m,mm,swift,hpp,cpp}"
 end
