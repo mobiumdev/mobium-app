@@ -24,6 +24,9 @@ import os
 //   MOBIUM-GRAYBOX away / back        the app left the foreground / returned
 //   MOBIUM-GRAYBOX hook id=7 ok <json>      a hook Mobium called answered
 //   MOBIUM-GRAYBOX hook id=7 error <text>   or failed, saying why
+//   MOBIUM-GRAYBOX biometric asking kind=face  a sign-in waits for the test
+//   MOBIUM-GRAYBOX biometric not_recognized    the test said nomatch
+//   MOBIUM-GRAYBOX biometric answered success  the sign-in ended, and how
 //
 // Hooks are the way in. The app registers them by name from JavaScript;
 // Mobium calls one by writing {"i":id,"h":name,"a":[args]} into the
@@ -37,6 +40,14 @@ public class GrayBoxModule: Module {
   static let lock = NSLock()
   static var count = 0
   static var watching = false
+  // biometricsBuilt is the build gate of GrayBox.authenticate: true only in a
+  // build whose pods were installed with MOBIUM_GRAYBOX_BIOMETRICS=1, and
+  // never on a simulator, where Mobium presents a face to the OS itself.
+  #if MOBIUM_GRAYBOX_BIOMETRICS && !targetEnvironment(simulator)
+  static let biometricsBuilt = true
+  #else
+  static let biometricsBuilt = false
+  #endif
   static let beat = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "dev.mobium.graybox.still"))
 
   public func definition() -> ModuleDefinition {
@@ -77,6 +88,15 @@ public class GrayBoxModule: Module {
       guard GrayBoxModule.enabled else { return }
       let oneLine = payload.replacingOccurrences(of: "\n", with: " ")
       GrayBoxModule.write("hook id=\(id) \(ok ? "ok" : "error") \(oneLine)")
+    }
+    // biometricSeam says whether GrayBox.authenticate is answered by the
+    // test: a build with the flag, in a gray-box launch, on a phone.
+    Function("biometricSeam") { () -> Bool in
+      GrayBoxModule.biometricsBuilt && GrayBoxModule.enabled
+    }
+    Function("biometricLine") { (what: String) in
+      guard GrayBoxModule.biometricsBuilt && GrayBoxModule.enabled else { return }
+      GrayBoxModule.write("biometric \(what)")
     }
   }
 

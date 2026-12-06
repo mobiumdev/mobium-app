@@ -6,11 +6,20 @@ plugins {
 group = 'dev.mobium.graybox'
 version = '0.1.0'
 
+// The build gate of GrayBox.authenticate: compiled in only when the build is
+// made with MOBIUM_GRAYBOX_BIOMETRICS=1 in the environment (or as a Gradle
+// property), for a build made for testing.
+def biometricsBuilt = (System.getenv('MOBIUM_GRAYBOX_BIOMETRICS') ?: project.findProperty('MOBIUM_GRAYBOX_BIOMETRICS') ?: '0') == '1'
+
 android {
   namespace "dev.mobium.graybox"
+  buildFeatures {
+    buildConfig true
+  }
   defaultConfig {
     versionCode 1
     versionName "0.1.0"
+    buildConfigField "boolean", "MOBIUM_GRAYBOX_BIOMETRICS", biometricsBuilt ? "true" : "false"
   }
   lintOptions {
     abortOnError false
