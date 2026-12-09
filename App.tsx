@@ -1,8 +1,9 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {
-  Image, PixelRatio, Platform, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text,
+  Image, PixelRatio, Platform, ScrollView, StatusBar, StyleSheet, Text,
   TextInput, View, Pressable, useWindowDimensions,
 } from 'react-native';
+import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {AccessibilityInfo, ActionSheetIOS, ActivityIndicator, BackHandler, FlatList, Alert, Animated, Easing, Keyboard, KeyboardAvoidingView, PanResponder, Share, Switch, ToastAndroid} from 'react-native';
 import type {TextInputInstance, ViewInstance} from 'react-native';
 import {WebView} from 'react-native-webview';
@@ -3187,7 +3188,19 @@ function LoginScreen({onLogin}: {onLogin: (username: string) => void}) {
   );
 }
 
+// The provider reads the window's insets as they arrive and again whenever
+// they change. StatusBar.currentHeight was read once, at module load, and
+// was 0 whenever the JavaScript ran before Android attached the window: the
+// whole app then sat under the status bar until the process died.
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Main />
+    </SafeAreaProvider>
+  );
+}
+
+function Main() {
   const [screen, setScreen] = useState<Screen>('home');
   const [loggedInAs, setLoggedInAs] = useState('');
   // The app's own dark mode, set from the Form screen's switch. It themes
@@ -3559,15 +3572,7 @@ export default function App() {
 }
 
 const lightStyles = StyleSheet.create({
-  // React Native's own SafeAreaView is iOS-only -- on Android it renders as a
-  // plain View, so the header sat under the status bar. Pad it manually
-  // rather than take on react-native-safe-area-context, which would be a
-  // native dependency and another prebuild for one number.
-  root: {
-    flex: 1,
-    backgroundColor: '#fff',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0,
-  },
+  root: {flex: 1, backgroundColor: '#fff'},
   pad: {padding: 16},
   fill: {flex: 1},
   confetti: {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0},
