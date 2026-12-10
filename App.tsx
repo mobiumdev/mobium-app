@@ -2947,10 +2947,11 @@ const OTP_ATTEMPTS = 3;
 
 // A notification posted while the app is in front is shown only if the app
 // says so; without a handler it is dropped, and the code would never reach
-// the shade.
+// the shade. It alerts, as a real code does: Android shows no banner for a
+// silent notification.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false,
+    shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false,
   }),
 });
 
